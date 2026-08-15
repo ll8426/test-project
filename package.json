@@ -1,0 +1,14 @@
+{
+  "name": "ecom-image-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "中文网页电商主图编辑工具",
+  "workspaces": ["frontend", "backend"],
+  "scripts": {
+    "dev": "npm run dev --workspace frontend",
+    "dev:frontend": "npm run dev --workspace frontend",
+    "dev:backend": "npm run dev --workspace backend",
+    "build": "npm run build --workspace frontend",
+    "start": "npm run start --workspace backend"
+  }
+}
