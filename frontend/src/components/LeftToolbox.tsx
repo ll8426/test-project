@@ -1,3 +1,5 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { ToolId } from '../types/editor';
 import { getEngine } from '../editor/engine';
 import { useEditorStore } from '../editor/store';
@@ -37,20 +39,68 @@ const STICKERS = [
   { id: 'portable', label: '方便携带' },
 ] as const;
 
+function Flyout({
+  open,
+  anchor,
+  children,
+}: {
+  open: boolean;
+  anchor: HTMLElement | null;
+  children: ReactNode;
+}) {
+  if (!open || !anchor) return null;
+  const rect = anchor.getBoundingClientRect();
+  const top = Math.min(rect.top, Math.max(8, window.innerHeight - 280));
+  return createPortal(
+    <div
+      data-flyout="tool"
+      className="fixed z-[200] w-36 rounded-lg border border-white/10 bg-[#1c2029] p-1 shadow-xl"
+      style={{ top, left: rect.right + 6 }}
+    >
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
 export function LeftToolbox() {
   const tool = useEditorStore((s) => s.tool);
   const shapeMenuOpen = useEditorStore((s) => s.shapeMenuOpen);
   const stickerMenuOpen = useEditorStore((s) => s.stickerMenuOpen);
   const engine = getEngine();
+  const [shapeEl, setShapeEl] = useState<HTMLButtonElement | null>(null);
+  const [stickerEl, setStickerEl] = useState<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!shapeMenuOpen && !stickerMenuOpen) return;
+    const close = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (shapeEl?.contains(target) || stickerEl?.contains(target)) return;
+      if (target.closest('[data-flyout="tool"]')) return;
+      useEditorStore.setState({ shapeMenuOpen: false, stickerMenuOpen: false });
+    };
+    const timer = window.setTimeout(() => window.addEventListener('mousedown', close), 0);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('mousedown', close);
+    };
+  }, [shapeMenuOpen, stickerMenuOpen, shapeEl, stickerEl]);
 
   return (
-    <aside className="relative z-20 flex w-14 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-white/8 bg-[#161920] py-2 md:w-16">
+    <aside className="relative z-40 flex w-14 shrink-0 flex-col items-center gap-1 border-r border-white/8 bg-[#161920] py-2 md:w-16">
       {TOOLS.map((item) => {
         const Icon = Icons[item.icon];
-        const active = tool === item.id || (item.id === 'shape' && shapeMenuOpen) || (item.id === 'sticker' && stickerMenuOpen);
+        const active =
+          tool === item.id ||
+          (item.id === 'shape' && shapeMenuOpen) ||
+          (item.id === 'sticker' && stickerMenuOpen);
+        const ref =
+          item.id === 'shape' ? setShapeEl : item.id === 'sticker' ? setStickerEl : undefined;
         return (
           <button
             key={item.id}
+            ref={ref}
             type="button"
             title={item.label}
             onClick={() => engine.setTool(item.id)}
@@ -66,35 +116,31 @@ export function LeftToolbox() {
         );
       })}
 
-      {shapeMenuOpen && (
-        <div className="absolute top-40 left-14 z-30 w-36 rounded-lg border border-white/10 bg-[#1c2029] p-1 shadow-xl">
-          {SHAPES.map((shape) => (
-            <button
-              key={shape.id}
-              type="button"
-              className="block w-full rounded px-2 py-1.5 text-left text-xs text-slate-200 hover:bg-white/8"
-              onClick={() => engine.addShape(shape.id)}
-            >
-              {shape.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <Flyout open={shapeMenuOpen} anchor={shapeEl}>
+        {SHAPES.map((shape) => (
+          <button
+            key={shape.id}
+            type="button"
+            className="block w-full rounded px-2 py-1.5 text-left text-xs text-slate-200 hover:bg-white/8"
+            onClick={() => engine.addShape(shape.id)}
+          >
+            {shape.label}
+          </button>
+        ))}
+      </Flyout>
 
-      {stickerMenuOpen && (
-        <div className="absolute bottom-4 left-14 z-30 w-36 rounded-lg border border-white/10 bg-[#1c2029] p-1 shadow-xl">
-          {STICKERS.map((sticker) => (
-            <button
-              key={sticker.id}
-              type="button"
-              className="block w-full rounded px-2 py-1.5 text-left text-xs text-slate-200 hover:bg-white/8"
-              onClick={() => engine.addSticker(sticker.id)}
-            >
-              {sticker.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <Flyout open={stickerMenuOpen} anchor={stickerEl}>
+        {STICKERS.map((sticker) => (
+          <button
+            key={sticker.id}
+            type="button"
+            className="block w-full rounded px-2 py-1.5 text-left text-xs text-slate-200 hover:bg-white/8"
+            onClick={() => engine.addSticker(sticker.id)}
+          >
+            {sticker.label}
+          </button>
+        ))}
+      </Flyout>
     </aside>
   );
 }

@@ -46,7 +46,7 @@ export function CanvasStage() {
   return (
     <div
       ref={wrapRef}
-      className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-auto p-6"
+      className="relative z-0 flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-auto p-6"
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();

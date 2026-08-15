@@ -54,10 +54,13 @@ export interface AppObject extends FabricObjectType {
   cornerRadius?: number;
 }
 
-let engine: EditorEngine | null = null;
+let engine: EditorEngine | null = (globalThis as { __ecomEditor?: EditorEngine }).__ecomEditor ?? null;
 
 export function getEngine(): EditorEngine {
-  if (!engine) engine = new EditorEngine();
+  if (!engine) {
+    engine = new EditorEngine();
+    (globalThis as { __ecomEditor?: EditorEngine }).__ecomEditor = engine;
+  }
   return engine;
 }
 
@@ -331,6 +334,14 @@ export class EditorEngine {
   }
 
   setTool(tool: ToolId): void {
+    if (tool === 'shape' || tool === 'sticker') {
+      useEditorStore.setState({
+        tool,
+        shapeMenuOpen: tool === 'shape',
+        stickerMenuOpen: tool === 'sticker',
+      });
+    }
+    
     const canvas = this.canvas;
     if (!canvas) return;
     canvas.isDrawingMode = false;

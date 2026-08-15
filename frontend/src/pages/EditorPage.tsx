@@ -35,7 +35,7 @@ export function EditorPage() {
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-[#12141a] text-slate-100">
       <TopToolbar />
-      <div className="relative flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 overflow-visible">
         <LeftToolbox />
         <CanvasStage />
         <RightPanel />
